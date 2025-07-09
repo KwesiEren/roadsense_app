@@ -1,8 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert';
+import 'package:flutter_map/flutter_map.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -29,9 +29,8 @@ class _MapScreenState extends State<MapScreen> {
       if (response.statusCode == 200) {
         final List data = json.decode(response.body);
         setState(() {
-          bumpMarkers = data
-              .map((e) => LatLng(e['latitude'], e['longitude']))
-              .toList();
+          bumpMarkers =
+              data.map((e) => LatLng(e['latitude'], e['longitude'])).toList();
         });
       }
     } catch (e) {
@@ -51,21 +50,21 @@ class _MapScreenState extends State<MapScreen> {
         children: [
           TileLayer(
             urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-            subdomains: const ['a', 'b', 'c'],
           ),
           MarkerLayer(
-            markers: bumpMarkers.map((latLng) {
-              return Marker(
-                width: 40,
-                height: 40,
-                point: latLng,
-                child: Icon(
-                  Icons.warning_amber_rounded,
-                  color: Colors.red,
-                  size: 32,
-                ),
-              );
-            }).toList(),
+            markers:
+                bumpMarkers.map((latLng) {
+                  return Marker(
+                    width: 40,
+                    height: 40,
+                    point: latLng,
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.red,
+                      size: 32,
+                    ),
+                  );
+                }).toList(),
           ),
         ],
       ),
