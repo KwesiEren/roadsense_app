@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:sensors_plus/sensors_plus.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import '../services/bump_database.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 class SensorProvider with ChangeNotifier {
   bool isDetecting = false;
@@ -24,12 +25,13 @@ class SensorProvider with ChangeNotifier {
 
       if (z > 20) {
         final position = await Geolocator.getCurrentPosition();
-        _sendEvent(
-          position.latitude,
-          position.longitude,
-          z,
-          0.0,
-        ); // Speed = 0 for now
+        final bump = {
+          'latitude': position.latitude,
+          'longitude': position.longitude,
+          'speed': 0.0,
+          'magnitude': z,
+        };
+        _sendEvent(bump); // Speed = 0 for now
       }
     });
     notifyListeners();
@@ -41,28 +43,20 @@ class SensorProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _sendEvent(
-    double lat,
-    double lon,
-    double magnitude,
-    double speed,
-  ) async {
+  Future<void> _sendEvent(Map<String, dynamic> bump) async {
     const String apiUrl =
         'https://rl255kdm-5000.uks1.devtunnels.ms/api/events'; // For Android emulator (use LAN IP on real device)
     try {
       await http.post(
         Uri.parse(apiUrl),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'latitude': lat,
-          'longitude': lon,
-          'magnitude': magnitude,
-          'speed': speed,
-          'device_id': 'device_001',
-        }),
+        body: jsonEncode({...bump, 'device_id': 'device_001'}),
       );
     } catch (e) {
       debugPrint('Failed to send event: $e');
+      // Save offline
+      await BumpDatabase.instance.insertBump(bump);
+      debugPrint('Saved locally event');
     }
   }
 }
