@@ -34,8 +34,10 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
           final bump = bumps[index];
           return ListTile(
             leading: const Icon(Icons.warning, color: Colors.orange),
-            title: Text("Lat: \${bump['latitude']}, Lon: \${bump['longitude']}"),
-            subtitle: Text("Magnitude: \${bump['magnitude']}  •  \${bump['timestamp']}"),
+            title: Text("Lat: ${bump['latitude']}, Lon: ${bump['longitude']}"),
+            subtitle: Text(
+              "Magnitude: ${bump['magnitude']}  •  ${bump['timestamp']}",
+            ),
           );
         },
       ),
