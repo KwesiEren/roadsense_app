@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/bump_database.dart';
+import '../utils/calibration_helper.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
@@ -10,10 +11,23 @@ class SensorProvider with ChangeNotifier {
   bool isDetecting = false;
   StreamSubscription? _accelerometerSub;
 
-  void toggleDetection() {
+  Future<void> toggleDetection(BuildContext context) async {
     if (isDetecting) {
       _stopDetection();
     } else {
+      bool calibrated = await CalibrationHelper.calibratePhone();
+      if (!calibrated) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                "Please place your phone flat and steady, then try again.",
+              ),
+            ),
+          );
+        }
+        return;
+      }
       _startDetection();
     }
   }
@@ -23,12 +37,12 @@ class SensorProvider with ChangeNotifier {
     _accelerometerSub = accelerometerEvents.listen((event) async {
       double z = event.z;
 
-      if (z > 20) {
+      if (z > 18) {
         final position = await Geolocator.getCurrentPosition();
         final bump = {
           'latitude': position.latitude,
           'longitude': position.longitude,
-          'speed': 0.0,
+          'speed': position.speed * 3.6, // m/s to km/h
           'magnitude': z,
         };
         _sendEvent(bump); // Speed = 0 for now

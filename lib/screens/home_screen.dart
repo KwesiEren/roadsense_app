@@ -25,7 +25,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () {
-                sensorProvider.toggleDetection();
+                sensorProvider.toggleDetection(context);
               },
               child: Text(sensorProvider.isDetecting ? 'Stop' : 'Start'),
             ),
