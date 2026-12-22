@@ -1,7 +1,8 @@
+import 'map_screen.dart';
+import 'saved_events_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/sensor_provider.dart';
-import 'map_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -24,7 +25,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () {
-                sensorProvider.toggleDetection();
+                sensorProvider.toggleDetection(context);
               },
               child: Text(sensorProvider.isDetecting ? 'Stop' : 'Start'),
             ),
@@ -36,6 +37,17 @@ class HomeScreen extends StatelessWidget {
                 );
               },
               child: const Text('View Map'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.storage),
+              label: const Text('Saved Events'),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SavedEventsScreen()),
+                );
+              },
             ),
           ],
         ),
