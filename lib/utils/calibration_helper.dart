@@ -1,43 +1,52 @@
-import 'dart:math';
 import 'dart:async';
+import 'dart:math';
+
 import 'package:sensors_plus/sensors_plus.dart';
 
 class CalibrationHelper {
-  static Future<bool> calibratePhone({Duration duration = const Duration(seconds: 3)}) async {
-    List<double> xList = [];
-    List<double> yList = [];
-    List<double> zList = [];
+  static Future<bool> calibratePhone({
+    Duration duration = const Duration(seconds: 3),
+  }) async {
+    final xStats = _RunningStats();
+    final yStats = _RunningStats();
+    final zStats = _RunningStats();
 
-    final subscription = accelerometerEvents.listen((event) {
-      xList.add(event.x);
-      yList.add(event.y);
-      zList.add(event.z);
+    final subscription = accelerometerEventStream().listen((event) {
+      xStats.add(event.x);
+      yStats.add(event.y);
+      zStats.add(event.z);
     });
 
-    await Future.delayed(duration);
-    await subscription.cancel();
+    try {
+      await Future<void>.delayed(duration);
+    } finally {
+      await subscription.cancel();
+    }
 
-    if (xList.isEmpty || yList.isEmpty || zList.isEmpty) return false;
+    if (xStats.count == 0) return false;
 
-    double avgX = xList.reduce((a, b) => a + b) / xList.length;
-    double avgY = yList.reduce((a, b) => a + b) / yList.length;
-    double avgZ = zList.reduce((a, b) => a + b) / zList.length;
-
-    double stdX = _standardDeviation(xList, avgX);
-    double stdY = _standardDeviation(yList, avgY);
-    double stdZ = _standardDeviation(zList, avgZ);
-
-    // Consider steady if std deviation is low (not shaking)
-    bool isSteady = stdX < 0.5 && stdY < 0.5 && stdZ < 0.5;
-
-    // Consider flat if Z ~ 9.8, and X/Y near 0
-    bool isFlat = avgZ > 9 && avgZ < 10.5 && avgX.abs() < 2 && avgY.abs() < 2;
-
-    return isSteady && isFlat;
+    // Only check that the phone is still. The detector estimates gravity and
+    // supports different phone orientations, so calibration need not require
+    // the device to be laid flat.
+    return xStats.standardDeviation < 0.5 &&
+        yStats.standardDeviation < 0.5 &&
+        zStats.standardDeviation < 0.5;
   }
+}
 
-  static double _standardDeviation(List<double> values, double mean) {
-    double sum = values.fold(0.0, (p, v) => p + pow(v - mean, 2));
-    return sqrt(sum / values.length);
+class _RunningStats {
+  int count = 0;
+  double _mean = 0;
+  double _sumSquaredDifferences = 0;
+
+  double get standardDeviation =>
+      count == 0 ? double.infinity : sqrt(_sumSquaredDifferences / count);
+
+  void add(double value) {
+    count++;
+    final difference = value - _mean;
+    _mean += difference / count;
+    final differenceAfterMeanUpdate = value - _mean;
+    _sumSquaredDifferences += difference * differenceAfterMeanUpdate;
   }
 }
